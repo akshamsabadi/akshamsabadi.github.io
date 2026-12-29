@@ -3,11 +3,15 @@
     "id": "bioassay-lod-fitter",
     "title": "Bioassay LOD Fitter",
     "version": "v1.0.0",
-    "plate": "tool-lod",
     "image": "./assets/projects/bioassay-lod-fitter.jpg",
     "imageAlt": "Screenshot of Bioassay LOD Fitter showing multi-curve sigmoidal regression, broken logarithmic axis, and Limit of Detection diagnostics",
     "description": "Client-side application for concentration–response regression (Linear, offset Langmuir, 4PL, and true-EC₅₀ 5PL), automated AICc/BIC model selection, multi-curve overlays on a shared broken log axis, comparative sensitivity leaderboards, and Limit of Detection diagnostics (Currie 1968, Holstein et al. 2015, CLSI EP17-A2).",
-    "tags": ["React", "TypeScript", "Client-side", "SVG / PNG export"],
+    "tags": [
+      "React",
+      "TypeScript",
+      "Client-side",
+      "SVG / PNG export"
+    ],
     "liveUrl": "https://akshamsabadi.github.io/bioassay-LOD-fitter/",
     "repoUrl": "https://github.com/akshamsabadi/bioassay-LOD-fitter"
   },
@@ -15,11 +19,15 @@
     "id": "f1-data-viz-portal",
     "title": "F1 Data Viz Portal",
     "version": "v1.18.15",
-    "plate": "tool-f1",
     "image": "./assets/projects/f1-data-viz-portal.jpg",
     "imageAlt": "Screenshot of F1 Data Viz Portal showing the 2026 interactive GPS track radar, race replay, and live classification standings",
     "description": "Interactive dashboard exploring Formula 1 session telemetry, race replay with live GPS track radar, lap-time beeswarms, track-position bump charts, model-estimated corner speeds, and classification standings, linked with cross-chart driver hover highlighting.",
-    "tags": ["D3.js", "ESM JS", "OpenF1 telemetry", "SVG"],
+    "tags": [
+      "D3.js",
+      "ESM JS",
+      "OpenF1 telemetry",
+      "SVG"
+    ],
     "liveUrl": "https://akshamsabadi.github.io/f1-data-viz-portal/",
     "repoUrl": "https://github.com/akshamsabadi/f1-data-viz-portal"
   }

@@ -1,20 +1,11 @@
-/* ==========================================================================
-   Vertical scroll-driven background stage (top -> bottom flow):
-     Stage 0   · Matrix-style falling & fading CMY binary 0/1 streams
-     Stage 1   · Minimal 4-layer vertical neural network fed from 3 CMY streams
-     Stage 2   · Amino acid prediction field emerging strictly below the network
-     Stage 2→3 · Bound amino acid letters coalesce directly into the ASCII fold
-     Stage 3a  · Real-time Z-buffered 3D ASCII fold (real PDB 1Q2N coordinates)
-     Stage 3b  · Top-to-bottom scanline morph into the smooth 3D 1Q2N ribbon
-
-   Pure 2D Canvas, zero external JS deps, anchor-synced scroll mapping,
-   pointer parallax, cached rotation/raster/geometry buffers, live DPR &
-   prefers-reduced-motion listeners, and tab-visibility rAF cancellation.
-   ========================================================================== */
+/* Scroll-linked 2D Canvas background:
+ * binary streams -> [3, 6, 12] neural network -> amino acid field ->
+ * ASCII protein fold -> smooth 3D ribbon.
+ */
 (function () {
   'use strict';
 
-  var canvas = document.getElementById('journey-canvas');
+  var canvas = document.getElementById('bg-canvas');
   if (!canvas) return;
   var ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) return;
@@ -44,7 +35,7 @@
     }
   }
 
-  /* ---- Utilities ---- */
+  /* Utilities */
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function smoothstep(e0, e1, x) {
@@ -74,7 +65,7 @@
     return out;
   }
 
-  /* ---- 3D Vector & spline helpers ---- */
+  /* 3D vector and spline helpers */
   function v3Add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
   function v3Sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function v3Scale(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
@@ -117,7 +108,7 @@
 
   var LIGHT_DIR = v3Norm([-0.42, -0.52, 0.74]);
 
-  /* ---- Subtle cached film-grain texture ---- */
+  /* Film-grain overlay texture */
   (function initGrain() {
     var el = document.querySelector('.stage-grain');
     if (!el) return;
@@ -138,7 +129,7 @@
     el.style.backgroundImage = 'url(' + g.toDataURL('image/png') + ')';
   })();
 
-  /* ---- Theme palettes (CMY on dark midnight navy / CMYK ink on archival paper) ---- */
+  /* Theme palettes */
   var PALETTES = {
     dark: {
       isDark: true,
@@ -174,7 +165,7 @@
   var ASCII_RAMP = ' .:-=+*#%@';
   var Z_SEQ = 'VDNKFNKEQQNAFYEILHLPNLNEEQRNAFIQSLKDDPSQSANLLAEAKKLNDAQAPK';
 
-  /* ---- Build smooth ribbon mesh from real PDB CA coordinates (data/protein.json) ---- */
+  /* Build ribbon mesh from backbone CA coordinates */
   var proteinMesh = null;
   var viewCache = {};
   var rasterCache = {};
@@ -270,7 +261,7 @@
       sm.ax = null;
     }
 
-    // Canonical surface anchors for smooth AA -> ASCII fold coalescence
+    // Surface anchors for amino acid -> ASCII fold coalescence
     var foldAnchors = [];
     for (var ai = 0; ai < samples.length; ai++) {
       var sp = samples[ai];
@@ -331,7 +322,7 @@
     return v;
   }
 
-  /* ---- Responsive viewport layout & vertical structures ---- */
+  /* Layout */
   var W = 1280;
   var H = 800;
   var DPR = 1;
@@ -355,7 +346,7 @@
       ptrY = 0;
     }
 
-    // 1. Vertical Matrix-style binary rain columns
+    // Binary rain columns
     binaryCols = [];
     var leftEdge = W * 0.5 - cardHalf;
     var rightEdge = W * 0.5 + cardHalf;
@@ -401,11 +392,11 @@
       }
     }
 
-    // 2. Expanding fully-connected vertical neural network ([3, 6, 12] — doubles each layer)
+    // Fully connected [3, 6, 12] neural network
     neuralWings = [];
     var usedBin = {};
 
-    function buildMinimalNet(xMin, xMax, side, seedBase, layerSizes, mirrorColors) {
+    function buildNetwork(xMin, xMax, side, seedBase, layerSizes, mirrorColors) {
       var layers = [];
       var nLayers = layerSizes.length;
       var yTop = H * 0.20;
@@ -421,7 +412,7 @@
         var count = layerSizes[li];
         var y = yTop + li * layerGap;
         var nodes = [];
-        // Graduated inset so 3 inputs sit cleanly centered while 12 outputs span the full wing
+        // Widen each layer so 3 inputs sit centered and 12 outputs span the wing
         var padFrac = li === 0 ? 0.16 : (li === nLayers - 1 ? 0.0 : 0.07);
         var a = lerp(xMin, xMax, padFrac);
         var b = lerp(xMax, xMin, padFrac);
@@ -433,7 +424,7 @@
           var chNode = pickChannel(count, ni);
           var anchorCol = null;
 
-          // Bind Layer 0 monotonically within [xMin, xMax] so feeder streams never cross or invert
+          // Keep Layer 0 nodes ordered left to right so feeder streams do not cross
           if (li === 0 && binaryCols.length > 0) {
             var bestIdx = -1;
             var bestD = 1e9;
@@ -473,7 +464,7 @@
         layers.push(nodes);
       }
 
-      // Fully connected bipartite wiring: every node in layer l connects to every node in layer l + 1
+      // Connect every node in layer l to every node in layer l + 1
       var edges = [];
       for (var l = 0; l < nLayers - 1; l++) {
         var topL = layers[l];
@@ -511,14 +502,14 @@
 
     if (!narrow) {
       var padX = clamp(wing * 0.075, 14, 28);
-      buildMinimalNet(padX, leftEdge - padX * 0.72, -1, 100, [3, 6, 12], false);
-      buildMinimalNet(rightEdge + padX * 0.72, W - padX, 1, 500, [3, 6, 12], true);
-      buildMinimalNet(leftEdge + 60, rightEdge - 60, 0, 900, [3, 6, 12], false);
+      buildNetwork(padX, leftEdge - padX * 0.72, -1, 100, [3, 6, 12], false);
+      buildNetwork(rightEdge + padX * 0.72, W - padX, 1, 500, [3, 6, 12], true);
+      buildNetwork(leftEdge + 60, rightEdge - 60, 0, 900, [3, 6, 12], false);
     } else {
-      buildMinimalNet(24, W - 24, 0, 300, [3, 6, 12], false);
+      buildNetwork(24, W - 24, 0, 300, [3, 6, 12], false);
     }
 
-    // 3. Amino acid prediction field — strictly emitted from the 12 final-layer output nodes, then bound to 1Q2N
+    // Amino acid field emitted from the final-layer outputs
     var outNodesBySide = { '-1': [], '0': [], '1': [] };
     for (var nw = 0; nw < neuralWings.length; nw++) {
       var wObj = neuralWings[nw];
@@ -575,8 +566,7 @@
       }
     }
 
-    // Bind amino acid nodes on each wing to canonical 3D PDB 1Q2N ribbon anchors
-    // using integer multiply-before-divide to avoid IEEE-754 truncation duplicates.
+    // Pair wing amino acids with ribbon anchors using integer indexing
     if (proteinMesh && proteinMesh.foldAnchors && proteinMesh.foldAnchors.length > 0) {
       var fAnchors = proteinMesh.foldAnchors;
       var targetSides = narrow ? [0] : [-1, 1];
@@ -602,7 +592,7 @@
         }
       }
     }
-    // Sort non-peak before peak so ctx.font stays steady across each pass during ambient rendering
+    // Group non-peak glyphs before peak glyphs to reduce font switches
     aaNodes.sort(function (a, b) { return (a.isPeak ? 1 : 0) - (b.isPeak ? 1 : 0); });
   }
 
@@ -618,7 +608,7 @@
       if (!el) return fallback * max;
       return clamp(el.getBoundingClientRect().top + (window.scrollY || 0) - H * 0.34, 0, max);
     }
-    // Scale minimum gaps cleanly to max so 0 < aExp < aPub < aProj < aContact < max always holds
+    // Keep section anchors strictly ordered on short pages
     var g0 = Math.min(120, max * 0.18);
     var g1 = Math.min(100, max * 0.18);
     var g2 = Math.min(100, max * 0.18);
@@ -660,7 +650,7 @@
     lastFont = '';
 
     var sameSize = layoutW > 0 && W === layoutW && H === layoutH;
-    // Skip rebuilding layout on small mobile URL-bar height bounces; keep layoutH pinned to last rebuild
+    // Ignore small mobile URL-bar height shifts
     var isUrlBarBounce = layoutW > 0 && W === layoutW && W < 1160 && Math.abs(H - layoutH) < 150;
     if (!sameSize && !isUrlBarBounce) {
       buildSceneLayout();
@@ -671,7 +661,7 @@
     if (!skipInitialRender && reduceMotion) renderFrame(0, true);
   }
 
-  /* ---- Map scrollY -> continuous stage coordinate u in [0, 4.0] ---- */
+  /* Map scrollY to stage coordinate u in [0, 4] */
   function computeStagePos() {
     if (anchors.max <= 1) return 0;
     var y = clamp(window.scrollY || 0, 0, anchors.max);
@@ -696,7 +686,7 @@
     return 0;
   }
 
-  /* ---- Precomputed 3x3 rotation matrix (6 trig calls/view instead of ~22k/frame) ---- */
+  /* 3x3 rotation matrix */
   function buildRotMat(yaw, pitch, roll, out) {
     var cr = Math.cos(roll), sr = Math.sin(roll);
     var cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -750,7 +740,7 @@
     ctx.fill();
   }
 
-  /* ---- Shared upward glide so tall [3, 6, 12] network (yBot = 1.12*H) clears above y = -120 ---- */
+  /* Upward drift so Layer 2 (yBot = 1.12 * H) clears above -120 */
   function getNetDriftY(u) {
     var baseH = layoutH || H;
     var travel = Math.max(baseH * 1.28, baseH * 1.12 + 150);
@@ -791,7 +781,7 @@
     }
   }
 
-  /* ---- Stage 0: Vertical Matrix-style CMY binary rain + 3 anchored CMY feeder streams ---- */
+  /* Binary rain and feeder streams */
   function drawBinaryMatrix(u, time, scrollY, px) {
     var freeAlpha = 1 - smoothstep(0.42, 0.94, u);
     var feederIn = smoothstep(0.10, 0.46, u);
@@ -886,7 +876,7 @@
     lastFont = '';
   }
 
-  /* ---- Stage 1: Expanding fully-connected [3, 6, 12] vertical neural network ---- */
+  /* Neural network */
   function drawVerticalNeural(u, time) {
     var env = getNetEnv(u);
     if (env <= 0.01) return;
@@ -998,7 +988,7 @@
     lastFont = '';
   }
 
-  /* ---- Compute live PDB 1Q2N view transforms & rasterized ASCII grid (shared with AA merge) ---- */
+  /* Protein fold transforms and ASCII raster grid */
   function buildFoldTransforms(u, time, px, py) {
     var baseYaw = (reduceMotion ? 0.45 : time * 0.26) + px * 0.014 + (u - 2.95) * 0.70;
     var basePitch = 0.12 + (reduceMotion ? 0 : Math.sin(time * 0.19) * 0.08) - py * 0.008;
@@ -1187,7 +1177,7 @@
     };
   }
 
-  /* ---- Stage 2: Amino acids strictly below the neural network, then merging into the ASCII fold ---- */
+  /* Amino acid field and coalescence into the ASCII fold */
   function drawAminoAcids(u, time, px, viewBySide, coalesceT) {
     var streamIn = smoothstep(0.92, 1.12, u);
     if (streamIn <= 0.01) return;
@@ -1196,9 +1186,9 @@
     var mobScale = narrow ? 0.5 : 1.0;
     var netEnv = getNetEnv(u);
     var netActive = netEnv > 0.012;
-    // Keep soft ambient AA field if protein.json is absent so Stages 3a/3b never go blank
+    // Keep a soft ambient field if protein data is unavailable
     var unboundFade = proteinMesh ? (1 - smoothstep(2.30, 2.74, u)) : 0.72;
-    // Reach 1.0 as the 12 output nodes enter from below so every AA spawns strictly as an output passes it
+    // Enable spawning as the output layer enters from below
     var fieldGate = smoothstep(0.92, 1.12, u);
     var effCoalesce = proteinMesh ? coalesceT : 0;
 
@@ -1206,7 +1196,7 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    // 1. Direct emission streams pouring downward out of all 12 final-layer CMY output nodes
+    // Direct output streams below each final-layer node
     var dripEnv = smoothstep(0.96, 1.22, u) * (1 - smoothstep(1.94, 2.20, u));
     if (dripEnv > 0.01) {
       setFont(FONT_DRIP);
@@ -1249,7 +1239,7 @@
       }
     }
 
-    // 2. Ambient amino acid field — every glyph emerges from its nearest output node, keeping breathe fade-in/out
+    // Ambient amino acid field
     if (fieldGate > 0.01) {
       for (var i = 0; i < aaNodes.length; i++) {
         var nd = aaNodes[i];
@@ -1280,7 +1270,7 @@
         var vEdge = smoothstep(14, 84, y) * smoothstep(H + 6, H - 78, y);
         var a = smoothstep(0.0, 0.18, spawnGate) * curtainMask * birthVis * baseOp * vEdge * mobScale;
 
-        // Keep slot-bound residues on their authentic 1Q2N letter so they never snap at coalesce onset
+        // Keep bound residues on their assigned residue letter
         var glyph = nd.aa;
         if (!nd.isPeak && !hasSlot && !reduceMotion && spawnGate > 0.72) {
           var epoch = Math.floor((time * nd.freq + nd.phase) / (Math.PI * 2));
@@ -1377,7 +1367,7 @@
     lastFont = '';
   }
 
-  /* ---- Stage 3: Render PDB 1Q2N ASCII fold (crystallising from docking AAs) -> smooth 3D ribbon ---- */
+  /* Render ASCII fold and 3D ribbon */
   function cmpQuadZ(q1, q2) { return q1.z - q2.z; }
 
   function renderProteinView(pv, coalesceT, morphT, opacity) {
@@ -1396,7 +1386,7 @@
       ctx.fill();
     }
 
-    // 1. Smooth 3D ribbons wherever morphT > 0 (sorted far -> near via separate order array)
+    // Smooth 3D ribbons sorted back to front
     if (morphT > 0.01) {
       var order = pv.order;
       order.sort(cmpQuadZ);
@@ -1447,7 +1437,7 @@
       lastFont = '';
     }
 
-    // 2. Z-buffered 3D ASCII fold — cells materialise in sync with arriving bound amino acids
+    // Z-buffered ASCII fold
     if (morphT < 0.99 && pv.buf && coalesceT > 0.32) {
       var gw = pv.gw, gh = pv.gh;
       var chBuf = pv.buf.ch, lumBuf = pv.buf.lum, gBuf = pv.buf.glyph;
@@ -1504,7 +1494,7 @@
       lastFont = '';
     }
 
-    // 3. Subtle horizontal crystallisation scanline during the ASCII -> 3D ribbon morph
+    // Scanline across the ASCII-to-ribbon transition
     if (morphT > 0.03 && morphT < 0.97) {
       var scanY = lerp(pv.yMin, pv.yMax, morphT);
       var scanA = opacity * Math.sin(morphT * Math.PI) * (pal.isDark ? 0.55 : 0.42);
@@ -1523,7 +1513,7 @@
     }
   }
 
-  /* ---- Loop & state ---- */
+  /* Animation loop */
   var uSmooth = 0;
   var ptrX = 0;
   var ptrY = 0;
@@ -1661,7 +1651,7 @@
     if (reduceMotion) renderFrame(0, true);
   });
 
-  window.JourneyStage = {
+  window.BackgroundStage = {
     setProtein: function (data) {
       buildProteinMesh(data);
       buildSceneLayout();

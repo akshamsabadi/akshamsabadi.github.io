@@ -1,8 +1,4 @@
-/* ==========================================================================
-   Application controller & safe DOM renderer.
-   All DOM writes use createElement / textContent / replaceChildren (no innerHTML).
-   All URLs are validated against an explicit protocol allow-list.
-   ========================================================================== */
+/* Page rendering, theme switching, and scroll-linked navigation. */
 (function () {
   'use strict';
 
@@ -23,16 +19,6 @@
       return null;
     }
     return null;
-  }
-
-  // Strictly for <img src> sinks (browsers disable script execution & external fetches inside <img>).
-  // Never pass safeImageUrl output to <a href>, <object>, <iframe>, or window.open.
-  function safeImageUrl(raw) {
-    if (typeof raw !== 'string') return null;
-    var s = raw.trim();
-    if (!s) return null;
-    if (/^data:image\/(?:png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
-    return safeUrl(s);
   }
 
   function el(tag, className, text) {
@@ -60,19 +46,11 @@
   }
 
   function recalibrateAll() {
-    if (window.JourneyStage) window.JourneyStage.recalibrate();
+    if (window.BackgroundStage) window.BackgroundStage.recalibrate();
     if (recalibrateNavCb) recalibrateNavCb();
   }
 
-  function loadJson(path, embeddedId) {
-    var embedded = document.getElementById(embeddedId);
-    if (embedded && embedded.textContent) {
-      try {
-        return Promise.resolve(JSON.parse(embedded.textContent));
-      } catch (_) {
-        return Promise.resolve(null);
-      }
-    }
+  function loadJson(path) {
     return window.fetch(path, { credentials: 'same-origin' })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -87,12 +65,12 @@
     var host = document.getElementById(hostId);
     if (!host) return;
     var msg = window.location.protocol === 'file:'
-      ? 'Unable to load local data directly from file://. Serve this folder over http://127.0.0.1 or open the standalone preview.'
+      ? 'Serve this folder over HTTP (e.g. http://127.0.0.1:8000) to load local JSON files.'
       : 'Unable to load this section right now. Please refresh to try again.';
     host.replaceChildren(el('p', 'load-notice mono', msg));
   }
 
-  /* ---- Theme toggle ---- */
+  /* Theme toggle */
   function initThemeToggle() {
     var root = document.documentElement;
     var btn = document.getElementById('theme-toggle');
@@ -131,8 +109,8 @@
     }
   }
 
-  /* ---- Portrait fallback ---- */
-  function mountMarks() {
+  /* Portrait fallback */
+  function initPortraitFallback() {
     var portraitImg = document.getElementById('portrait-img');
     var portraitFrame = document.getElementById('portrait-frame');
     if (!portraitImg || !portraitFrame) return;
@@ -145,7 +123,7 @@
     }
   }
 
-  /* ---- Render Profile / About / Toolkit / Experience / Contact ---- */
+  /* Profile, about, experience, and contact */
   function renderProfile(profile) {
     if (!profile) {
       renderLoadError('about-copy');
@@ -199,7 +177,7 @@
       profile.toolkit.forEach(function (item) {
         if (!item) return;
         var li = el('li');
-        var iconUrl = safeImageUrl(item.icon);
+        var iconUrl = safeUrl(item.icon);
         if (iconUrl) {
           var ic = el('img', 'toolkit-icon');
           ic.setAttribute('alt', '');
@@ -235,7 +213,6 @@
               var domainPart = String(profile.contact.emailParts[1] || '');
               if (/^[A-Za-z0-9._+-]+$/.test(localPart) && /^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(domainPart)) {
                 a = el('a', cls);
-                // Assemble mailto without exposing raw email address in the visible UI label
                 a.setAttribute('href', 'mailto:' + encodeURIComponent(localPart) + '@' + domainPart);
                 a.setAttribute('aria-label', 'Send an email');
               }
@@ -244,8 +221,8 @@
             a = makeExternalLink(item.url, cls);
           }
           if (!a) return;
-          if (window.SitePlates) {
-            a.appendChild(window.SitePlates.createSocialIcon(item.icon));
+          if (window.SiteIcons) {
+            a.appendChild(window.SiteIcons.createSocialIcon(item.icon));
           }
           a.appendChild(el('span', '', item.label));
           cFrag.appendChild(a);
@@ -282,7 +259,7 @@
 
       var allowedChip = /^org-chip--[a-z0-9-]+$/.test(org.chipClass || '') ? ' ' + org.chipClass : '';
       var chip = el('span', 'org-chip' + allowedChip);
-      var logoUrl = safeImageUrl(org.logo);
+      var logoUrl = safeUrl(org.logo);
       if (logoUrl) {
         var img = el('img');
         img.setAttribute('alt', (org.organisation || '') + ' logo');
@@ -329,7 +306,7 @@
     host.replaceChildren(frag);
   }
 
-  /* ---- Format concise author list highlighting A. Shamsabadi ---- */
+  /* Truncate long author lists while keeping A. Shamsabadi visible. */
   function appendAuthors(container, authors, maxShown) {
     if (!Array.isArray(authors) || authors.length === 0) return;
     var selfIdx = -1;
@@ -374,7 +351,7 @@
     return fallback;
   }
 
-  /* ---- Render Publications (4 featured + Google Scholar link) ---- */
+  /* Publications */
   function renderPublications(pubs, profile) {
     if (!Array.isArray(pubs)) {
       renderLoadError('featured-pubs');
@@ -395,7 +372,7 @@
       featured.forEach(function (pub) {
         var card = makeExternalLink(pub.url, 'pub-card');
         var fig = el('figure', 'pub-plate');
-        var imgUrl = safeImageUrl(pub.image);
+        var imgUrl = safeUrl(pub.image);
         if (imgUrl) {
           fig.classList.add('pub-plate--photo');
           var img = el('img');
@@ -404,17 +381,10 @@
           img.setAttribute('decoding', 'async');
           img.addEventListener('error', function () {
             fig.classList.remove('pub-plate--photo');
-            if (pub.plate === 'nanozyme') fig.classList.add('pub-plate--awaiting');
-            if (window.SitePlates) {
-              fig.replaceChildren(window.SitePlates.createPaperPlate(pub.plate));
-            }
+            img.remove();
           });
           img.setAttribute('src', imgUrl);
           fig.appendChild(img);
-        } else if (window.SitePlates) {
-          fig.classList.add('pub-plate--awaiting');
-          fig.appendChild(window.SitePlates.createPaperPlate(pub.plate));
-          fig.appendChild(el('span', 'pub-plate-note', (pub.abbr || '') + ' · ' + (pub.year || '')));
         }
         card.appendChild(fig);
 
@@ -440,7 +410,6 @@
       featHost.replaceChildren(fFrag);
     }
 
-    // Footnote link derived from profile.json when available
     var foot = document.getElementById('pub-footnote');
     if (foot) {
       var scholarUrl = findProfileLink(profile, 'scholar', 'https://scholar.google.com/citations?user=LZmZFtMAAAAJ');
@@ -452,24 +421,24 @@
     }
   }
 
-  /* ---- Render Projects ---- */
+  /* Projects */
   function renderProjects(projects) {
     if (!Array.isArray(projects)) {
-      renderLoadError('tools-grid');
+      renderLoadError('projects-grid');
       return;
     }
-    var host = document.getElementById('tools-grid');
+    var host = document.getElementById('projects-grid');
     if (!host) return;
 
     var frag = document.createDocumentFragment();
     projects.forEach(function (proj) {
       if (!proj) return;
-      var card = el('article', 'tool-card');
+      var card = el('article', 'project-card');
       var liveUrl = safeUrl(proj.liveUrl);
       var repoUrl = safeUrl(proj.repoUrl);
 
-      var preview = liveUrl ? makeExternalLink(liveUrl, 'tool-preview tool-preview--link') : el('div', 'tool-preview');
-      var projImgUrl = safeImageUrl(proj.image);
+      var preview = liveUrl ? makeExternalLink(liveUrl, 'project-preview project-preview--link') : el('div', 'project-preview');
+      var projImgUrl = safeUrl(proj.image);
       if (projImgUrl) {
         var pImg = el('img');
         pImg.setAttribute('alt', proj.imageAlt || ('Screenshot of ' + proj.title));
@@ -478,39 +447,37 @@
         pImg.setAttribute('loading', 'lazy');
         pImg.setAttribute('decoding', 'async');
         pImg.addEventListener('error', function () {
-          if (window.SitePlates) preview.replaceChildren(window.SitePlates.createToolPlate(proj.plate));
+          pImg.remove();
         });
         pImg.setAttribute('src', projImgUrl);
         preview.appendChild(pImg);
-      } else if (window.SitePlates) {
-        preview.appendChild(window.SitePlates.createToolPlate(proj.plate));
       }
       card.appendChild(preview);
 
       if (proj.version) {
-        var kicker = el('div', 'tool-kicker mono');
-        kicker.appendChild(el('span', 'tool-version', proj.version));
-        card.appendChild(kicker);
+        var meta = el('div', 'project-meta mono');
+        meta.appendChild(el('span', 'project-version', proj.version));
+        card.appendChild(meta);
       }
 
-      card.appendChild(el('h3', 'tool-title', proj.title));
-      card.appendChild(el('p', 'tool-desc', proj.description));
+      card.appendChild(el('h3', 'project-title', proj.title));
+      card.appendChild(el('p', 'project-desc', proj.description));
 
-      var tags = el('ul', 'tool-tags mono');
+      var tags = el('ul', 'project-tags mono');
       (proj.tags || []).forEach(function (t) {
         tags.appendChild(el('li', '', t));
       });
       card.appendChild(tags);
 
-      var links = el('div', 'tool-links');
+      var links = el('div', 'project-links');
       if (liveUrl) {
-        var launch = makeExternalLink(liveUrl, 'tool-link mono', 'Launch app');
+        var launch = makeExternalLink(liveUrl, 'project-link mono', 'Launch app');
         launch.appendChild(makeExtArrow());
         launch.setAttribute('aria-label', 'Launch ' + proj.title + ' (opens in new tab)');
         links.appendChild(launch);
       }
       if (repoUrl) {
-        var src = makeExternalLink(repoUrl, 'tool-link tool-link--muted mono', 'Source');
+        var src = makeExternalLink(repoUrl, 'project-link project-link--muted mono', 'Source');
         src.appendChild(makeExtArrow());
         src.setAttribute('aria-label', 'View source code for ' + proj.title + ' (opens in new tab)');
         links.appendChild(src);
@@ -522,7 +489,7 @@
     host.replaceChildren(frag);
   }
 
-  /* ---- Scroll-spy, nav overflow mask & header rail sync ---- */
+  /* Navigation and scroll progress */
   function initScrollSync() {
     var railFill = document.getElementById('scroll-rail-fill');
     var nav = document.getElementById('primary-nav');
@@ -563,8 +530,8 @@
       updateNavOverflow();
     }
 
-    if (window.JourneyStage) {
-      window.JourneyStage.onUpdate(function (st) {
+    if (window.BackgroundStage) {
+      window.BackgroundStage.onUpdate(function (st) {
         setRail(st.progress);
       });
     }
@@ -585,7 +552,7 @@
         }
       }
 
-      if (!window.JourneyStage) {
+      if (!window.BackgroundStage) {
         setRail(docH > vh ? sy / (docH - vh) : 0);
       }
 
@@ -619,28 +586,27 @@
     updateNav();
   }
 
-  /* ---- Bootstrap ---- */
+  /* Init */
   function init() {
     initThemeToggle();
-    mountMarks();
+    initPortraitFallback();
 
     Promise.all([
-      loadJson('./data/profile.json', 'data-profile'),
-      loadJson('./data/publications.json', 'data-publications'),
-      loadJson('./data/projects.json', 'data-projects'),
-      loadJson('./data/protein.json', 'data-protein')
+      loadJson('./data/profile.json'),
+      loadJson('./data/publications.json'),
+      loadJson('./data/projects.json'),
+      loadJson('./data/protein.json')
     ]).then(function (results) {
       var profile = results[0];
       try { renderProfile(profile); } catch (_) { renderLoadError('about-copy'); }
       try { renderPublications(results[1], profile); } catch (_) { renderLoadError('featured-pubs'); }
-      try { renderProjects(results[2]); } catch (_) { renderLoadError('tools-grid'); }
-      if (window.JourneyStage && results[3]) {
-        try { window.JourneyStage.setProtein(results[3]); } catch (_) { /* keep ambient stage */ }
+      try { renderProjects(results[2]); } catch (_) { renderLoadError('projects-grid'); }
+      if (window.BackgroundStage && results[3]) {
+        try { window.BackgroundStage.setProtein(results[3]); } catch (_) { /* ignore */ }
       }
       initScrollSync();
-      if (window.JourneyStage) {
-        // Snap once after initial content mounts so scrolled reloads never rewind from stage 4
-        window.JourneyStage.snap();
+      if (window.BackgroundStage) {
+        window.BackgroundStage.snap();
       }
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(recalibrateAll).catch(function () {});

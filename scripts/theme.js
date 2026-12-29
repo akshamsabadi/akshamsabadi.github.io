@@ -1,4 +1,4 @@
-/* Always default to dark midnight-navy on first visit; honour explicit saved toggle only. */
+/* Default to dark theme on first visit; restore saved choice if set. */
 (function () {
   'use strict';
   var saved = null;

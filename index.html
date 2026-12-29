@@ -3,14 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <!--
-    TODO(security): GitHub Pages does not expose configurable HTTP response headers,
-    so X-Frame-Options / CSP frame-ancestors, X-Content-Type-Options: nosniff, and
-    Permissions-Policy cannot be enforced via HTTP headers on static *.github.io hosting.
-    Static public portfolio — no authentication, cookies, sessions, forms, or backend APIs.
-    TODO(security): Google Fonts serves UA-specific @font-face CSS and cannot use static SRI;
-    self-host Space Grotesk / Inter / JetBrains Mono WOFF2 files if zero third-party requests are desired.
-  -->
+  <!-- CSP set via meta tag because GitHub Pages does not expose custom response headers. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="dark light">
@@ -18,7 +11,7 @@
 
   <title>André Kütahya Shamsabadi · Chemical Biology &amp; AI-Driven Drug Discovery</title>
   <meta name="author" content="André Kütahya Shamsabadi">
-  <meta name="description" content="André Kütahya Shamsabadi — Senior Research Investigator at Isomorphic Labs. Chemical biology, peptide and protein engineering, AI-driven drug discovery, and scientific data visualisation.">
+  <meta name="description" content="André Kütahya Shamsabadi, Senior Research Investigator at Isomorphic Labs. Chemical biology, peptide and protein engineering, AI-driven drug discovery, and scientific data visualisation.">
   <link rel="canonical" href="https://akshamsabadi.github.io/">
 
   <meta property="og:type" content="website">
@@ -31,12 +24,12 @@
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="André Kütahya Shamsabadi — Chemical Biology, Peptide &amp; Protein Engineering, AI-Driven Drug Discovery">
+  <meta property="og:image:alt" content="André Kütahya Shamsabadi: Chemical Biology, Peptide &amp; Protein Engineering, AI-Driven Drug Discovery">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="André Kütahya Shamsabadi">
   <meta name="twitter:description" content="Chemical Biology · Peptide &amp; Protein Engineering · AI-Driven Drug Discovery · Data Visualisation">
   <meta name="twitter:image" content="https://akshamsabadi.github.io/assets/og-card.jpg">
-  <meta name="twitter:image:alt" content="André Kütahya Shamsabadi — Chemical Biology, Peptide &amp; Protein Engineering, AI-Driven Drug Discovery">
+  <meta name="twitter:image:alt" content="André Kütahya Shamsabadi: Chemical Biology, Peptide &amp; Protein Engineering, AI-Driven Drug Discovery">
 
   <script type="application/ld+json">
   {
@@ -69,18 +62,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="./styles/main.css">
-  <script src="./scripts/theme-init.js"></script>
+  <script src="./scripts/theme.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Full-bleed vertical scroll-reactive background stage -->
   <div class="stage-backdrop" aria-hidden="true"></div>
-  <canvas id="journey-canvas" aria-hidden="true"></canvas>
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
   <div class="stage-vignette" aria-hidden="true"></div>
   <div class="stage-grain" aria-hidden="true"></div>
 
-  <!-- Fixed top navigation -->
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="wordmark" href="#about" aria-label="André Kütahya Shamsabadi, back to top">
@@ -104,7 +95,6 @@
     </div>
   </header>
 
-  <!-- Main reading column — opens directly on About -->
   <main id="main" tabindex="-1">
     <section class="content-section opening-section" id="about">
       <div class="wrap">
@@ -170,7 +160,7 @@
             <span class="stage-num">04</span>
             <span>Projects</span>
           </h2>
-          <div class="tools-grid" id="tools-grid"></div>
+          <div class="projects-grid" id="projects-grid"></div>
         </div>
       </div>
     </section>
@@ -197,8 +187,8 @@
 
   <div class="finale-spacer" aria-hidden="true"></div>
 
-  <script src="./scripts/plates.js" defer></script>
-  <script src="./scripts/canvas-journey.js" defer></script>
-  <script src="./scripts/app.js" defer></script>
+  <script src="./scripts/icons.js" defer></script>
+  <script src="./scripts/background.js" defer></script>
+  <script src="./scripts/main.js" defer></script>
 </body>
 </html>

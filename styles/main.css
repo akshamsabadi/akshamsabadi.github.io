@@ -1,9 +1,4 @@
-/* ==========================================================================
-   André Kütahya Shamsabadi — Personal Website
-   Palette derived from the binary -> neural network -> amino acid -> α3 banner.
-   Default: deep midnight navy + luminous CMY.
-   Optional light mode: warm archival paper + high-contrast CMYK print inks.
-   ========================================================================== */
+/* Site styles: midnight-navy dark theme (default) and warm light theme. */
 
 :root,
 html[data-theme="dark"] {
@@ -114,7 +109,7 @@ html[data-theme="light"] {
   }
 }
 
-/* Keep theme swaps crisp and synchronised with the instant backdrop & canvas */
+/* Snap colours when toggling themes while keeping the knob slide smooth. */
 html.is-theme-switching *,
 html.is-theme-switching *::before,
 html.is-theme-switching *::after {
@@ -125,7 +120,7 @@ html.is-theme-switching .theme-knob {
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-/* ---- Reset & base ---- */
+/* Reset and base */
 *,
 *::before,
 *::after {
@@ -213,7 +208,7 @@ input:focus-visible {
   padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right));
 }
 
-/* ---- Background stage layers ---- */
+/* Background */
 .stage-backdrop {
   position: fixed;
   inset: 0;
@@ -226,7 +221,7 @@ input:focus-visible {
     linear-gradient(180deg, var(--bg-void) 0%, var(--bg) 42%, var(--bg-mid) 100%);
 }
 
-#journey-canvas {
+#bg-canvas {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -252,7 +247,7 @@ input:focus-visible {
   background-size: 128px 128px;
 }
 
-/* ---- Glass panels ---- */
+/* Panels */
 .panel {
   position: relative;
   background: var(--panel-bg);
@@ -264,7 +259,7 @@ input:focus-visible {
   transition: background-color 0.45s ease, border-color 0.3s ease;
 }
 
-/* ---- Header ---- */
+/* Header */
 .site-header {
   position: fixed;
   top: 0;
@@ -457,13 +452,13 @@ html[data-theme="light"] .theme-knob {
   will-change: transform;
 }
 
-/* ---- Main & vertical pacing ---- */
+/* Layout */
 main {
   position: relative;
   z-index: 5;
 }
 
-/* ---- Opening (starts directly on About) ---- */
+/* Opening */
 .opening-section {
   padding-top: calc(clamp(96px, 11vh, 128px) + env(safe-area-inset-top));
 }
@@ -512,7 +507,7 @@ main {
   color: var(--ink-secondary);
 }
 
-/* Generous breathing gaps so the vertical canvas journey shines between panels */
+/* Vertical spacing between sections leaves the background visible. */
 .content-section {
   scroll-margin-top: calc(86px + env(safe-area-inset-top));
 }
@@ -580,7 +575,7 @@ main {
   color: var(--ink-muted);
 }
 
-/* ---- About & Toolkit ---- */
+/* About and toolkit */
 .about-grid {
   display: flex;
   gap: 26px;
@@ -696,7 +691,7 @@ html[data-theme="light"] .toolkit-icon {
   opacity: 0.78;
 }
 
-/* ---- Experience & Education ---- */
+/* Experience */
 .role-list {
   display: flex;
   flex-direction: column;
@@ -861,7 +856,7 @@ html[data-theme="light"] .toolkit-icon {
   color: var(--ink-secondary);
 }
 
-/* ---- Publications ---- */
+/* Publications */
 .featured-pubs {
   display: flex;
   flex-direction: column;
@@ -909,29 +904,6 @@ a.pub-card:hover {
   border-color: rgba(202, 224, 252, 0.22);
 }
 
-.pub-plate--awaiting {
-  background: #f8fafc;
-  padding: 8px;
-  border: 1px dashed rgba(12, 23, 44, 0.26);
-  flex-direction: column;
-  gap: 4px;
-  color: #334155;
-  text-align: center;
-}
-
-.pub-plate--awaiting svg {
-  width: 58px;
-  height: 58px;
-}
-
-.pub-plate-note {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #475569;
-}
-
 html[data-theme="light"] .pub-plate--photo {
   border-color: rgba(12, 23, 44, 0.16);
 }
@@ -946,11 +918,6 @@ html[data-theme="light"] .pub-plate--photo {
 
 a.pub-card:hover .pub-plate img {
   transform: scale(1.025);
-}
-
-.pub-plate svg {
-  width: 100%;
-  height: 100%;
 }
 
 .pub-body {
@@ -1036,14 +1003,14 @@ a.pub-card:hover .pub-ext {
   text-decoration-color: var(--cyan);
 }
 
-/* ---- Projects ---- */
-.tools-grid {
+/* Projects */
+.projects-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
 }
 
-.tool-card {
+.project-card {
   display: flex;
   flex-direction: column;
   padding: 18px;
@@ -1053,12 +1020,12 @@ a.pub-card:hover .pub-ext {
   transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.tool-card:hover {
+.project-card:hover {
   background: var(--surface-hover);
   border-color: var(--panel-border-hover);
 }
 
-.tool-preview {
+.project-preview {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 10;
@@ -1070,16 +1037,16 @@ a.pub-card:hover .pub-ext {
   margin-bottom: 16px;
 }
 
-html[data-theme="light"] .tool-preview {
+html[data-theme="light"] .project-preview {
   box-shadow: inset 0 0 0 1px rgba(12, 23, 44, 0.06);
 }
 
-.tool-preview--link {
+.project-preview--link {
   text-decoration: none;
   cursor: pointer;
 }
 
-.tool-preview img {
+.project-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1087,16 +1054,11 @@ html[data-theme="light"] .tool-preview {
   transition: transform 0.35s ease;
 }
 
-.tool-card:hover .tool-preview img {
+.project-card:hover .project-preview img {
   transform: scale(1.03);
 }
 
-.tool-preview svg {
-  width: 100%;
-  height: 100%;
-}
-
-.tool-kicker {
+.project-meta {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1108,11 +1070,11 @@ html[data-theme="light"] .tool-preview {
   margin-bottom: 6px;
 }
 
-.tool-version {
+.project-version {
   color: var(--gold);
 }
 
-.tool-title {
+.project-title {
   margin: 0 0 10px;
   text-align: center;
   font-family: 'Space Grotesk', system-ui, sans-serif;
@@ -1122,7 +1084,7 @@ html[data-theme="light"] .tool-preview {
   color: var(--ink);
 }
 
-.tool-desc {
+.project-desc {
   margin: 0 0 16px;
   font-size: 13.5px;
   line-height: 1.62;
@@ -1131,7 +1093,7 @@ html[data-theme="light"] .tool-preview {
   flex: 1;
 }
 
-.tool-tags {
+.project-tags {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1141,7 +1103,7 @@ html[data-theme="light"] .tool-preview {
   padding: 0;
 }
 
-.tool-tags li {
+.project-tags li {
   font-size: 11px;
   color: var(--ink-muted);
   padding: 2px 8px;
@@ -1149,7 +1111,7 @@ html[data-theme="light"] .tool-preview {
   border: 1px solid var(--rule);
 }
 
-.tool-links {
+.project-links {
   display: flex;
   justify-content: center;
   gap: 18px;
@@ -1157,7 +1119,7 @@ html[data-theme="light"] .tool-preview {
   border-top: 1px solid var(--rule);
 }
 
-.tool-link {
+.project-link {
   padding: 8px 4px;
   margin: -8px -4px;
   font-size: 11.5px;
@@ -1169,15 +1131,15 @@ html[data-theme="light"] .tool-preview {
   transition: color 0.2s ease;
 }
 
-.tool-link:hover {
+.project-link:hover {
   color: var(--gold);
 }
 
-.tool-link--muted {
+.project-link--muted {
   color: var(--ink-muted);
 }
 
-/* ---- Contact ---- */
+/* Contact */
 .contact-lead {
   margin: 0 auto 22px;
   max-width: 68ch;
@@ -1234,7 +1196,7 @@ html[data-theme="light"] .tool-preview {
   flex-shrink: 0;
 }
 
-/* ---- Footer, fallback notice & finale spacer ---- */
+/* Footer */
 .load-notice {
   margin: 12px auto 0;
   max-width: 58ch;
@@ -1277,7 +1239,7 @@ html[data-theme="light"] .tool-preview {
   height: clamp(110px, 16vh, 180px);
 }
 
-/* ---- Responsive ---- */
+/* Responsive */
 @media (max-width: 820px) {
   .wordmark-rest {
     display: none;
@@ -1367,7 +1329,7 @@ html[data-theme="light"] .tool-preview {
     aspect-ratio: 210 / 118;
   }
 
-  .tools-grid {
+  .projects-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1431,7 +1393,7 @@ html[data-theme="light"] .tool-preview {
 
   .skip-link,
   .stage-backdrop,
-  #journey-canvas,
+  #bg-canvas,
   .stage-vignette,
   .stage-grain,
   .site-header,
@@ -1478,7 +1440,7 @@ html[data-theme="light"] .tool-preview {
 
   .role-item,
   .pub-card,
-  .tool-card {
+  .project-card {
     break-inside: avoid;
   }
 
